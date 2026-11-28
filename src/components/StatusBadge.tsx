@@ -26,7 +26,7 @@ export const StatusBadge = ({
   showIcon = true,
   className,
 }: StatusBadgeProps) => {
-  const config = statusConfig[status];
+  const config = statusConfig[status] ?? statusConfig.Reported;
   const Icon = config.icon;
 
   return (

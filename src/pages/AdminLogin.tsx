@@ -3,10 +3,18 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { z } from "zod";
 import { signInWithEmailAndPassword } from "firebase/auth";
-import { Shield, Mail, Lock, AlertCircle, ArrowLeft } from "lucide-react";
+import {
+  Mail,
+  Lock,
+  AlertCircle,
+  ArrowLeft,
+  ShieldCheck,
+  CheckCircle2,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BrandLogo } from "@/components/BrandLogo";
 import { auth } from "@/lib/firebase";
 import { useToast } from "@/hooks/use-toast";
 
@@ -18,7 +26,7 @@ const loginSchema = z.object({
 const AdminLoginPage = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
-  
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -59,17 +67,18 @@ const AdminLoginPage = () => {
         description: "You've been logged in successfully.",
       });
       navigate("/admin/dashboard");
-    } catch (err: any) {
+    } catch (err: unknown) {
       let errorMessage = "Login failed. Please check your credentials.";
-      
-      if (err.code === "auth/user-not-found") {
+      const code = (err as { code?: string })?.code;
+
+      if (code === "auth/user-not-found") {
         errorMessage = "No account found with this email.";
-      } else if (err.code === "auth/wrong-password") {
+      } else if (code === "auth/wrong-password") {
         errorMessage = "Incorrect password.";
-      } else if (err.code === "auth/too-many-requests") {
+      } else if (code === "auth/too-many-requests") {
         errorMessage = "Too many failed attempts. Please try again later.";
       }
-      
+
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -79,103 +88,136 @@ const AdminLoginPage = () => {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
-        className="w-full max-w-md"
+        className="w-full max-w-4xl"
       >
-        {/* Back Link */}
         <Button
           variant="ghost"
           onClick={() => navigate("/")}
-          className="mb-6 -ml-2"
+          className="mb-5 -ml-2 text-muted-foreground hover:text-foreground"
         >
-          <ArrowLeft className="mr-2 h-4 w-4" />
-          Back to Home
+          <ArrowLeft className="mr-1.5 h-4 w-4" />
+          Back to Public Feed
         </Button>
 
-        <div className="rounded-2xl border border-border bg-card p-8 shadow-lg">
-          {/* Header */}
-          <div className="mb-8 text-center">
-            <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-xl gradient-hero">
-              <Shield className="h-8 w-8 text-primary-foreground" />
+        <div className="grid overflow-hidden rounded-2xl border border-border bg-card shadow-lg lg:grid-cols-12">
+          {/* Left Branding Panel */}
+          <div className="gradient-hero civic-grid-pattern flex flex-col justify-between p-8 text-white lg:col-span-5">
+            <div>
+              <BrandLogo theme="dark" size="md" />
+              <p className="mt-6 font-display text-2xl font-bold leading-snug">
+                See the issue. Understand the impact. Improve your city.
+              </p>
+              <p className="mt-3 text-sm leading-relaxed text-slate-300">
+                Authorized civic operations console for triaging citizen
+                reports, dispatching response teams, and publishing resolution
+                proof.
+              </p>
             </div>
-            <h1 className="text-2xl font-bold text-foreground">Admin Login</h1>
-            <p className="mt-2 text-sm text-muted-foreground">
-              Sign in to access the admin dashboard
-            </p>
+
+            <div className="mt-8 space-y-2.5 border-t border-white/10 pt-6 text-xs text-slate-300">
+              {[
+                "Real-time Firestore issue monitoring",
+                "Department & resolver assignment",
+                "Verifiable photo/video resolution proof",
+              ].map((item) => (
+                <div key={item} className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-teal-400 flex-shrink-0" />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
           </div>
 
-          {/* Error Alert */}
-          {error && (
-            <motion.div
-              initial={{ opacity: 0, y: -10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="mb-6 flex items-center gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              <AlertCircle className="h-4 w-4" />
-              {error}
-            </motion.div>
-          )}
-
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="admin@campus.edu"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  className={`pl-10 ${errors.email ? "border-destructive" : ""}`}
-                />
+          {/* Right Login Form */}
+          <div className="p-8 sm:p-10 lg:col-span-7">
+            <div className="mb-7">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-secondary px-3 py-1 text-xs font-semibold text-secondary-foreground">
+                <ShieldCheck className="h-3.5 w-3.5 text-accent" />
+                Authorized Personnel
               </div>
-              {errors.email && (
-                <p className="text-sm text-destructive">{errors.email}</p>
-              )}
+              <h1 className="mt-3 font-display text-2xl font-bold text-foreground">
+                Admin Portal Sign In
+              </h1>
+              <p className="mt-1 text-sm text-muted-foreground">
+                Enter your administrator credentials to manage civic reports.
+              </p>
             </div>
 
-            <div className="space-y-2">
-              <Label htmlFor="password">Password</Label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  id="password"
-                  type="password"
-                  placeholder="••••••••"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  className={`pl-10 ${errors.password ? "border-destructive" : ""}`}
-                />
+            {error && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="mb-5 flex items-center gap-2 rounded-lg border border-destructive/25 bg-destructive/10 p-3 text-sm text-destructive"
+              >
+                <AlertCircle className="h-4 w-4 flex-shrink-0" />
+                <span>{error}</span>
+              </motion.div>
+            )}
+
+            <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <Label htmlFor="email">Administrator Email</Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="email"
+                    type="email"
+                    placeholder="admin@civiclens.ai"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    className={`pl-10 ${errors.email ? "border-destructive" : ""}`}
+                  />
+                </div>
+                {errors.email && (
+                  <p className="text-xs text-destructive">{errors.email}</p>
+                )}
               </div>
-              {errors.password && (
-                <p className="text-sm text-destructive">{errors.password}</p>
-              )}
-            </div>
 
-            <Button
-              type="submit"
-              variant="hero"
-              size="lg"
-              disabled={isLoading}
-              className="w-full"
-            >
-              {isLoading ? (
-                <>
-                  <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                  Signing in...
-                </>
-              ) : (
-                "Sign In"
-              )}
-            </Button>
-          </form>
+              <div className="space-y-2">
+                <Label htmlFor="password">Password</Label>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className={`pl-10 ${
+                      errors.password ? "border-destructive" : ""
+                    }`}
+                  />
+                </div>
+                {errors.password && (
+                  <p className="text-xs text-destructive">{errors.password}</p>
+                )}
+              </div>
 
-          <p className="mt-6 text-center text-xs text-muted-foreground">
-            This area is restricted to authorized administrators only.
-          </p>
+              <Button
+                type="submit"
+                variant="hero"
+                size="lg"
+                disabled={isLoading}
+                className="w-full font-semibold"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                    Authenticating...
+                  </>
+                ) : (
+                  "Sign In to Console"
+                )}
+              </Button>
+            </form>
+
+            <p className="mt-6 text-center text-xs text-muted-foreground">
+              Restricted access. All administrative status changes are logged in
+              the public audit trail.
+            </p>
+          </div>
         </div>
       </motion.div>
     </div>

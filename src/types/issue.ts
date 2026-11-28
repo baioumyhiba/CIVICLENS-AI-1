@@ -1,3 +1,5 @@
+import type { StoredAIAnalysis } from "./ai";
+
 export type IssueStatus = "Reported" | "Assigned" | "In Progress" | "Resolved";
 
 export type IssueCategory = 
@@ -51,6 +53,7 @@ export interface Issue {
   resolver?: Resolver;
   resolutionProof?: IssueMedia[];
   adminNotes?: string; // Private, only visible to admins
+  aiAnalysis?: StoredAIAnalysis; // Separate AI decision-support metadata
 }
 
 export interface IssueFormData {

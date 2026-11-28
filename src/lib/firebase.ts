@@ -17,6 +17,9 @@ const firebaseConfig = {
 
 // Initialize Firebase
 const app = initializeApp(firebaseConfig);
+if (import.meta.env.DEV) {
+  console.info("[CivicLens] Firebase initialized.");
+}
 
 // Initialize services
 export const auth = getAuth(app);

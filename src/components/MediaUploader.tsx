@@ -100,18 +100,20 @@ export const MediaUploader = ({
         }}
         onDragLeave={() => setDragActive(false)}
         onDrop={handleDrop}
-        className={`relative rounded-xl border-2 border-dashed p-8 text-center transition-colors ${
+        className={`relative rounded-xl border-2 border-dashed p-6 text-center transition-colors ${
           dragActive
-            ? "border-primary bg-primary/5"
-            : "border-border bg-muted/30 hover:border-primary/50"
+            ? "border-accent bg-accent/5"
+            : "border-border bg-muted/25 hover:border-accent/50"
         }`}
       >
-        <Upload className="mx-auto h-10 w-10 text-muted-foreground/50" />
-        <p className="mt-2 text-sm font-medium text-foreground">
-          Drag & drop files here
+        <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-secondary text-secondary-foreground">
+          <Upload className="h-5 w-5" />
+        </div>
+        <p className="mt-3 text-sm font-semibold text-foreground">
+          Drag & drop evidence files here
         </p>
         <p className="mt-1 text-xs text-muted-foreground">
-          or click to browse (max {maxImages} images, 1 video)
+          Supports JPG, PNG, WEBP, MP4 (max {maxImages} images, 1 video)
         </p>
 
         <div className="mt-4 flex justify-center gap-3">

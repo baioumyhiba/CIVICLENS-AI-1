@@ -56,11 +56,16 @@ export const MapPicker = ({ location, onLocationChange, readonly = false, classN
 
   if (loadError) {
     return (
-      <div className={`flex items-center justify-center rounded-xl border border-border bg-muted ${className}`}>
-        <div className="text-center p-8">
-          <MapPin className="mx-auto h-12 w-12 text-muted-foreground/50" />
-          <p className="mt-2 text-sm text-muted-foreground">
-            Failed to load map. Please check your Google Maps API key.
+      <div className={`flex items-center justify-center rounded-xl border border-border bg-muted/60 ${className}`}>
+        <div className="p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-card shadow-sm border border-border">
+            <MapPin className="h-6 w-6 text-accent" />
+          </div>
+          <p className="mt-3 text-sm font-medium text-foreground">
+            Interactive map unavailable
+          </p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Check your Google Maps API key configuration or use live GPS coordinates.
           </p>
         </div>
       </div>
@@ -69,14 +74,17 @@ export const MapPicker = ({ location, onLocationChange, readonly = false, classN
 
   if (!isLoaded) {
     return (
-      <div className={`flex items-center justify-center rounded-xl border border-border bg-muted ${className}`}>
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <div className={`flex items-center justify-center rounded-xl border border-border bg-muted/40 ${className}`}>
+        <div className="flex flex-col items-center gap-2">
+          <Loader2 className="h-7 w-7 animate-spin text-accent" />
+          <span className="text-xs font-medium text-muted-foreground">Loading map canvas...</span>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={`relative overflow-hidden rounded-xl border border-border ${className}`}>
+    <div className={`relative overflow-hidden rounded-xl border border-border shadow-sm ${className}`}>
       <GoogleMap
         mapContainerStyle={containerStyle}
         center={location || defaultCenter}
@@ -106,9 +114,12 @@ export const MapPicker = ({ location, onLocationChange, readonly = false, classN
       </GoogleMap>
 
       {!readonly && !location && (
-        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-background/50">
-          <div className="rounded-lg bg-card px-4 py-2 shadow-lg">
-            <p className="text-sm font-medium text-foreground">Click to pin location</p>
+        <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-primary/5">
+          <div className="rounded-lg border border-border bg-card/95 px-4 py-2 shadow-md backdrop-blur-sm">
+            <p className="flex items-center gap-2 text-xs font-semibold text-foreground">
+              <MapPin className="h-3.5 w-3.5 text-accent" />
+              Click anywhere on the map to pin the issue location
+            </p>
           </div>
         </div>
       )}

@@ -9,15 +9,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg active:scale-[0.98]",
-        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-md hover:shadow-lg active:scale-[0.98]",
-        outline: "border-2 border-primary bg-transparent text-primary hover:bg-primary hover:text-primary-foreground",
-        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm",
-        ghost: "hover:bg-accent/10 hover:text-accent-foreground",
-        link: "text-primary underline-offset-4 hover:underline",
+        default: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md active:scale-[0.99]",
+        destructive: "bg-destructive text-destructive-foreground hover:bg-destructive/90 shadow-sm hover:shadow-md active:scale-[0.99]",
+        outline: "border border-border bg-card text-foreground hover:border-primary/40 hover:bg-muted/60 shadow-sm",
+        secondary: "bg-secondary text-secondary-foreground hover:bg-secondary/80",
+        ghost: "text-foreground/80 hover:bg-muted hover:text-foreground",
+        link: "text-accent underline-offset-4 hover:underline",
         // Custom variants
-        hero: "gradient-hero text-primary-foreground shadow-lg hover:shadow-glow hover:scale-[1.02] active:scale-[0.98]",
-        accent: "gradient-accent text-accent-foreground shadow-md hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
+        hero: "bg-accent text-accent-foreground shadow-sm hover:bg-accent/90 hover:shadow-glow active:scale-[0.99]",
+        accent: "gradient-accent text-accent-foreground shadow-sm hover:shadow-glow active:scale-[0.99]",
+        navy: "bg-primary text-primary-foreground shadow-sm hover:bg-primary/90 active:scale-[0.99]",
         subtle: "bg-muted text-muted-foreground hover:bg-muted/80",
       },
       size: {

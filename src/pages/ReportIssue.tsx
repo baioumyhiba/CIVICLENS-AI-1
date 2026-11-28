@@ -1,12 +1,24 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { z } from "zod";
-import { Send, MapPin, ArrowLeft, Shield, CheckCircle } from "lucide-react";
+import {
+  Send,
+  MapPin,
+  ArrowLeft,
+  ShieldCheck,
+  CheckCircle2,
+  Crosshair,
+  FileText,
+  Camera,
+  Check,
+  Lock,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -20,6 +32,8 @@ import { MapPicker } from "@/components/MapPicker";
 import type { IssueCategory, Location } from "@/types/issue";
 import { useToast } from "@/hooks/use-toast";
 import { addIssue } from "@/lib/issues";
+import { CloudAnalysisPanel } from "@/components/ai/CloudAnalysisPanel";
+import type { ReportAnalysisInput } from "@/types/ai";
 
 const categories: IssueCategory[] = [
   "Infrastructure",
@@ -54,6 +68,8 @@ const ReportIssuePage = () => {
   const [video, setVideo] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [submittedId, setSubmittedId] = useState<string>("");
+  const [fullIssueId, setFullIssueId] = useState<string>("");
   const [isLocating, setIsLocating] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
@@ -100,7 +116,6 @@ const ReportIssuePage = () => {
 
         setLocation({ lat, lng, address });
 
-        // Accuracy warning (not a failure)
         if (accuracy > 1000) {
           toast({
             title: "Low GPS accuracy",
@@ -176,12 +191,13 @@ const ReportIssuePage = () => {
         videoFile: video,
       });
 
+      const shortId = String(issueId).slice(0, 8).toUpperCase();
+      setFullIssueId(String(issueId));
+      setSubmittedId(shortId);
       setIsSubmitted(true);
       toast({
         title: "Issue Reported Successfully!",
-        description: `Your issue ID: ${String(issueId)
-          .slice(0, 8)
-          .toUpperCase()}`,
+        description: `Your issue ID: ${shortId}`,
       });
     } catch {
       toast({
@@ -194,45 +210,83 @@ const ReportIssuePage = () => {
     }
   };
 
+  const checklist = [
+    { label: "Clear issue title (5+ chars)", done: title.trim().length >= 5 },
+    { label: "Category selected", done: Boolean(category) },
+    {
+      label: "Detailed description (20+ chars)",
+      done: description.trim().length >= 20,
+    },
+    {
+      label: "Location pinned on map",
+      done: Boolean(location && location.lat && location.lng),
+    },
+  ];
+
   if (isSubmitted) {
+    const analysisInput: ReportAnalysisInput = {
+      id: fullIssueId || undefined,
+      title,
+      description,
+      category: category || undefined,
+      location,
+    };
+
     return (
       <div className="min-h-screen bg-background">
         <Header />
-        <div className="container mx-auto flex min-h-[80vh] items-center justify-center px-4">
+        <div className="container mx-auto px-4 py-10">
           <motion.div
-            initial={{ opacity: 0, scale: 0.9 }}
+            initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
-            className="max-w-md text-center"
+            className="mx-auto max-w-lg space-y-5"
           >
-            <div className="mx-auto mb-6 flex h-20 w-20 items-center justify-center rounded-full bg-status-resolved/20">
-              <CheckCircle className="h-10 w-10 text-status-resolved" />
-            </div>
-            <h1 className="mb-4 text-3xl font-bold text-foreground">
-              Issue Reported!
-            </h1>
-            <p className="mb-8 text-muted-foreground">
-              Your issue has been submitted anonymously. You can track its
-              progress on the public feed using the issue ID.
-            </p>
-            <div className="flex flex-col gap-3 sm:flex-row sm:justify-center">
-              <Button variant="hero" onClick={() => navigate("/")}>
-                View All Issues
-              </Button>
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setIsSubmitted(false);
-                  setTitle("");
-                  setDescription("");
-                  setCategory("");
-                  setLocation(null);
-                  setImages([]);
-                  setVideo(null);
-                }}
-              >
-                Report Another
-              </Button>
-            </div>
+            {/* Success card */}
+            <Card className="border-border/90 p-8 text-center shadow-lg">
+              <div className="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-status-resolved/15 text-status-resolved">
+                <CheckCircle2 className="h-9 w-9" />
+              </div>
+              <h1 className="font-display text-2xl font-bold text-foreground sm:text-3xl">
+                Report Submitted
+              </h1>
+              {submittedId && (
+                <div className="mt-3 inline-block rounded-lg border border-border bg-muted px-3 py-1 font-mono text-xs font-semibold text-foreground">
+                  Tracking ID: #{submittedId}
+                </div>
+              )}
+              <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
+                Your civic report has been logged anonymously on CIVICLENS AI.
+                Track its status and resolution evidence anytime on the public
+                monitoring feed.
+              </p>
+              <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
+                <Button variant="hero" onClick={() => navigate("/")}>
+                  View Public Feed
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setIsSubmitted(false);
+                    setSubmittedId("");
+                    setFullIssueId("");
+                    setTitle("");
+                    setDescription("");
+                    setCategory("");
+                    setLocation(null);
+                    setImages([]);
+                    setVideo(null);
+                  }}
+                >
+                  Submit Another
+                </Button>
+              </div>
+            </Card>
+
+            {/* AI Analysis panel — available immediately after submission */}
+            <CloudAnalysisPanel
+              report={analysisInput}
+              issueId={fullIssueId || undefined}
+            />
           </motion.div>
         </div>
       </div>
@@ -243,179 +297,259 @@ const ReportIssuePage = () => {
     <div className="min-h-screen bg-background">
       <Header />
 
-      <main className="container mx-auto px-4 py-8 lg:py-12">
+      <main className="container mx-auto px-4 py-8 lg:py-10">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 14 }}
           animate={{ opacity: 1, y: 0 }}
-          className="mx-auto max-w-3xl"
+          className="mx-auto max-w-5xl"
         >
-          {/* Back Button */}
           <Button
             variant="ghost"
             onClick={() => navigate("/")}
-            className="mb-6 -ml-2"
+            className="mb-4 -ml-2 text-muted-foreground hover:text-foreground"
           >
-            <ArrowLeft className="mr-2 h-4 w-4" />
-            Back to Issues
+            <ArrowLeft className="mr-1.5 h-4 w-4" />
+            Back to Monitoring Feed
           </Button>
 
-          {/* Header */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-foreground sm:text-4xl">
-              Report an Issue
-            </h1>
-            <p className="mt-2 text-muted-foreground">
-              Submit your report anonymously. No personal information required.
+            <p className="text-xs font-bold uppercase tracking-wider text-accent">
+              CIVICLENS AI • Anonymous Intake
             </p>
-            <div className="mt-4 flex items-center gap-2 rounded-lg bg-secondary/50 p-3 text-sm text-secondary-foreground">
-              <Shield className="h-5 w-5 flex-shrink-0" />
-              <span>
-                Your privacy is protected. We don't collect any personal
-                identifiers.
-              </span>
-            </div>
+            <h1 className="mt-1 font-display text-3xl font-bold text-foreground sm:text-4xl">
+              Report a Civic Issue
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground sm:text-base">
+              Pin the exact location, describe the impact, and attach visual
+              evidence. No account or personal identifiers are required.
+            </p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-8">
-            {/* Title */}
-            <div className="space-y-2">
-              <Label htmlFor="title">Issue Title *</Label>
-              <Input
-                id="title"
-                placeholder="Brief summary of the issue"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                className={errors.title ? "border-destructive" : ""}
-              />
-              {errors.title && (
-                <p className="text-sm text-destructive">{errors.title}</p>
-              )}
-            </div>
+          <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
+            {/* Form Sections */}
+            <div className="space-y-6 lg:col-span-8">
+              {/* 1. Details */}
+              <Card className="border-border/90 shadow-sm">
+                <CardHeader className="border-b border-border/60 pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <FileText className="h-4 w-4 text-accent" />
+                    1. Issue Details
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-5 pt-5">
+                  <div className="space-y-2">
+                    <Label htmlFor="title">Issue Title *</Label>
+                    <Input
+                      id="title"
+                      placeholder="e.g., Broken streetlight near Main Library entrance"
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      className={errors.title ? "border-destructive" : ""}
+                    />
+                    {errors.title && (
+                      <p className="text-xs text-destructive">{errors.title}</p>
+                    )}
+                  </div>
 
-            {/* Category */}
-            <div className="space-y-2">
-              <Label>Category *</Label>
-              <Select
-                value={category}
-                onValueChange={(v) => setCategory(v as IssueCategory)}
-              >
-                <SelectTrigger
-                  className={errors.category ? "border-destructive" : ""}
+                  <div className="space-y-2">
+                    <Label>Category *</Label>
+                    <Select
+                      value={category}
+                      onValueChange={(v) => setCategory(v as IssueCategory)}
+                    >
+                      <SelectTrigger
+                        className={errors.category ? "border-destructive" : ""}
+                      >
+                        <SelectValue placeholder="Select civic category" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {categories.map((cat) => (
+                          <SelectItem key={cat} value={cat}>
+                            {cat}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {errors.category && (
+                      <p className="text-xs text-destructive">
+                        {errors.category}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="description">Detailed Description *</Label>
+                    <Textarea
+                      id="description"
+                      placeholder="Describe what happened, when it started, and who or what is impacted..."
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      rows={5}
+                      className={errors.description ? "border-destructive" : ""}
+                    />
+                    <div className="flex justify-between text-xs text-muted-foreground">
+                      {errors.description ? (
+                        <p className="text-destructive">{errors.description}</p>
+                      ) : (
+                        <span>Minimum 20 characters</span>
+                      )}
+                      <span>{description.length}/2000</span>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* 2. Location */}
+              <Card className="border-border/90 shadow-sm">
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b border-border/60 pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <MapPin className="h-4 w-4 text-accent" />
+                    2. Issue Location *
+                  </CardTitle>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={requestLiveLocation}
+                    disabled={isLocating}
+                    className="gap-1.5"
+                  >
+                    <Crosshair className="h-3.5 w-3.5 text-accent" />
+                    {isLocating ? "Detecting GPS..." : "Use Current Location"}
+                  </Button>
+                </CardHeader>
+                <CardContent className="space-y-3 pt-5">
+                  <MapPicker
+                    location={location}
+                    onLocationChange={setLocation}
+                    className="h-[300px]"
+                  />
+
+                  {location && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs">
+                      <span className="font-medium text-foreground">
+                        {location.address || "Pinned coordinates"}
+                      </span>
+                      <span className="font-mono text-muted-foreground">
+                        {location.lat.toFixed(5)}, {location.lng.toFixed(5)}
+                      </span>
+                    </div>
+                  )}
+
+                  {errors.location && (
+                    <p className="text-xs text-destructive">
+                      {errors.location}
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              {/* 3. Visual Evidence */}
+              <Card className="border-border/90 shadow-sm">
+                <CardHeader className="border-b border-border/60 pb-4">
+                  <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                    <Camera className="h-4 w-4 text-accent" />
+                    3. Photos & Video Evidence (Optional)
+                  </CardTitle>
+                </CardHeader>
+                <CardContent className="pt-5">
+                  <MediaUploader
+                    images={images}
+                    video={video}
+                    onImagesChange={setImages}
+                    onVideoChange={setVideo}
+                  />
+                </CardContent>
+              </Card>
+
+              {/* Submit Bar */}
+              <div className="flex flex-col gap-3 sm:flex-row">
+                <Button
+                  type="submit"
+                  variant="hero"
+                  size="lg"
+                  disabled={isSubmitting}
+                  className="flex-1 font-semibold"
                 >
-                  <SelectValue placeholder="Select a category" />
-                </SelectTrigger>
-                <SelectContent>
-                  {categories.map((cat) => (
-                    <SelectItem key={cat} value={cat}>
-                      {cat}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {errors.category && (
-                <p className="text-sm text-destructive">{errors.category}</p>
-              )}
-            </div>
-
-            {/* Description */}
-            <div className="space-y-2">
-              <Label htmlFor="description">Detailed Description *</Label>
-              <Textarea
-                id="description"
-                placeholder="Describe the issue in detail. Include relevant information like when it started, how severe it is, etc."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                rows={5}
-                className={errors.description ? "border-destructive" : ""}
-              />
-              <div className="flex justify-between text-xs text-muted-foreground">
-                {errors.description ? (
-                  <p className="text-destructive">{errors.description}</p>
-                ) : (
-                  <span>Minimum 20 characters</span>
-                )}
-                <span>{description.length}/2000</span>
+                  {isSubmitting ? (
+                    <>
+                      <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                      Submitting Report...
+                    </>
+                  ) : (
+                    <>
+                      <Send className="h-4 w-4" />
+                      Submit Anonymously
+                    </>
+                  )}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  onClick={() => navigate("/")}
+                >
+                  Cancel
+                </Button>
               </div>
             </div>
 
-            {/* Location */}
-            <div className="space-y-2">
-              <Label className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
-                {location ? "Update my location" : "Use my current location"}
-              </Label>
-              <MapPicker
-                location={location}
-                onLocationChange={setLocation}
-                className="h-[300px]"
-              />
-              {location?.address && (
-                <p className="text-sm text-muted-foreground">
-                  {location.address}
-                </p>
-              )}
-              {errors.location && (
-                <p className="text-sm text-destructive">{errors.location}</p>
-              )}
-            </div>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={requestLiveLocation}
-              disabled={isLocating}
-            >
-              {isLocating ? (
-                <>
-                  <div className="mr-2 h-3 w-3 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                  Locating...
-                </>
-              ) : (
-                "Use my current location"
-              )}
-            </Button>
+            {/* Right Guidance Sidebar */}
+            <div className="space-y-5 lg:col-span-4">
+              <div className="sticky top-24 space-y-5">
+                <Card className="border-border/90 shadow-sm">
+                  <CardHeader className="pb-3">
+                    <CardTitle className="text-sm font-semibold">
+                      Submission Checklist
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent className="space-y-3">
+                    {checklist.map((item) => (
+                      <div
+                        key={item.label}
+                        className="flex items-center gap-2.5 text-xs"
+                      >
+                        <div
+                          className={`flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full border ${
+                            item.done
+                              ? "border-status-resolved bg-status-resolved text-white"
+                              : "border-border bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          <Check className="h-3 w-3" />
+                        </div>
+                        <span
+                          className={
+                            item.done
+                              ? "font-medium text-foreground"
+                              : "text-muted-foreground"
+                          }
+                        >
+                          {item.label}
+                        </span>
+                      </div>
+                    ))}
+                  </CardContent>
+                </Card>
 
-            {/* Media Upload */}
-            <div className="space-y-2">
-              <Label>Photos & Videos (Optional)</Label>
-              <MediaUploader
-                images={images}
-                video={video}
-                onImagesChange={setImages}
-                onVideoChange={setVideo}
-              />
-            </div>
-
-            {/* Submit */}
-            <div className="flex flex-col gap-4 pt-4 sm:flex-row">
-              <Button
-                type="submit"
-                variant="hero"
-                size="lg"
-                disabled={isSubmitting}
-                className="flex-1"
-              >
-                {isSubmitting ? (
-                  <>
-                    <div className="mr-2 h-4 w-4 animate-spin rounded-full border-2 border-primary-foreground border-t-transparent" />
-                    Submitting...
-                  </>
-                ) : (
-                  <>
-                    <Send className="mr-2 h-4 w-4" />
-                    Submit Anonymously
-                  </>
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={() => navigate("/")}
-              >
-                Cancel
-              </Button>
+                <Card className="border-accent/25 bg-secondary/40 shadow-sm">
+                  <CardContent className="space-y-3 p-5">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+                      <ShieldCheck className="h-4 w-4 text-accent" />
+                      Privacy & Accountability
+                    </div>
+                    <p className="text-xs leading-relaxed text-muted-foreground">
+                      CIVICLENS AI never collects names, emails, or device
+                      identifiers on public issue reports. Every report receives
+                      a public tracking ID and verifiable resolution timeline.
+                    </p>
+                    <div className="flex items-center gap-1.5 text-[11px] font-medium text-secondary-foreground">
+                      <Lock className="h-3.5 w-3.5" />
+                      Encrypted submission channel
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
             </div>
           </form>
         </motion.div>

@@ -8,7 +8,13 @@ interface CategoryBadgeProps {
   className?: string;
 }
 
-const categoryConfig: Record<IssueCategory, { variant: "infrastructure" | "safety" | "cleanliness" | "academics" | "hostel" | "other"; icon: typeof Building2 }> = {
+const categoryConfig: Record<
+  IssueCategory,
+  {
+    variant: "infrastructure" | "safety" | "cleanliness" | "academics" | "hostel" | "other";
+    icon: typeof Building2;
+  }
+> = {
   Infrastructure: { variant: "infrastructure", icon: Building2 },
   Safety: { variant: "safety", icon: ShieldAlert },
   Cleanliness: { variant: "cleanliness", icon: Sparkles },
@@ -17,8 +23,12 @@ const categoryConfig: Record<IssueCategory, { variant: "infrastructure" | "safet
   Other: { variant: "other", icon: HelpCircle },
 };
 
-export const CategoryBadge = ({ category, showIcon = true, className }: CategoryBadgeProps) => {
-  const config = categoryConfig[category];
+export const CategoryBadge = ({
+  category,
+  showIcon = true,
+  className,
+}: CategoryBadgeProps) => {
+  const config = categoryConfig[category] ?? categoryConfig.Other;
   const Icon = config.icon;
 
   return (
