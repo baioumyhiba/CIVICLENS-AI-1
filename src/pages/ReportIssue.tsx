@@ -32,7 +32,7 @@ import { MapPicker } from "@/components/MapPicker";
 import type { IssueCategory, Location } from "@/types/issue";
 import { useToast } from "@/hooks/use-toast";
 import { addIssue } from "@/lib/issues";
-import { CloudAnalysisPanel } from "@/components/ai/CloudAnalysisPanel";
+import { HybridAnalysisPanel } from "@/components/ai/HybridAnalysisPanel";
 import type { ReportAnalysisInput } from "@/types/ai";
 
 const categories: IssueCategory[] = [
@@ -283,7 +283,7 @@ const ReportIssuePage = () => {
             </Card>
 
             {/* AI Analysis panel — available immediately after submission */}
-            <CloudAnalysisPanel
+            <HybridAnalysisPanel
               report={analysisInput}
               issueId={fullIssueId || undefined}
             />

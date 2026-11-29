@@ -23,7 +23,7 @@ import { MapPicker } from "@/components/MapPicker";
 import { getIssueById } from "@/data/demoIssues";
 import { getIssue } from "@/lib/issues";
 import type { Issue } from "@/types/issue";
-import { CloudAnalysisPanel } from "@/components/ai/CloudAnalysisPanel";
+import { HybridAnalysisPanel } from "@/components/ai/HybridAnalysisPanel";
 import type { ReportAnalysisInput } from "@/types/ai";
 
 const formatDisplayDate = (val: unknown) => {
@@ -318,7 +318,7 @@ const IssueDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* Cloud AI Analysis Panel */}
+              {/* Hybrid AI Analysis Panel */}
               {(() => {
                 const analysisInput: ReportAnalysisInput = {
                   id: issue.id,
@@ -329,7 +329,7 @@ const IssueDetailPage = () => {
                   location: issue.location ?? null,
                 };
                 return (
-                  <CloudAnalysisPanel
+                  <HybridAnalysisPanel
                     report={analysisInput}
                     issueId={issue.id}
                     existingAnalysis={issue.aiAnalysis}
