@@ -19,6 +19,7 @@ import {
   X,
   BarChart3,
   UserCheck,
+  Brain,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -29,6 +30,8 @@ import {
   Tooltip,
   Cell,
 } from "recharts";
+import { HybridAnalysisPanel } from "@/components/ai/HybridAnalysisPanel";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -87,11 +90,17 @@ const AdminDashboardPage = () => {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [issues, setIssues] = useState<Issue[]>([]);
-  const [activeTab, setActiveTab] = useState<"dashboard" | "map">("dashboard");
+  const [activeTab, setActiveTab] = useState<"dashboard" | "map" | "analysis">("dashboard");
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<IssueStatus | "all">("all");
+  const [analysisFilter, setAnalysisFilter] = useState<
+    "all" | "pending" | "analyzed" | "high" | "critical"
+  >("all");
+  const [selectedAnalysisIssueId, setSelectedAnalysisIssueId] = useState<
+    string | null
+  >(null);
   const [categoryFilter, setCategoryFilter] = useState<IssueCategory | "all">(
     "all"
   );
@@ -156,6 +165,33 @@ const AdminDashboardPage = () => {
       return matchesSearch && matchesStatus && matchesCategory;
     });
   }, [issues, searchQuery, statusFilter, categoryFilter]);
+
+  const analysisIssues = useMemo(() => {
+    return issues.filter((issue) => {
+      const q = searchQuery.toLowerCase();
+      const matchesSearch =
+        issue.title.toLowerCase().includes(q) ||
+        issue.description.toLowerCase().includes(q) ||
+        (issue.location?.address || "").toLowerCase().includes(q) ||
+        (issue.id || "").toLowerCase().includes(q);
+      const matchesAnalysis =
+        analysisFilter === "all" ||
+        (analysisFilter === "pending" && !issue.aiAnalysis) ||
+        (analysisFilter === "analyzed" && Boolean(issue.aiAnalysis)) ||
+        (analysisFilter === "high" &&
+          issue.aiAnalysis?.severity === "High") ||
+        (analysisFilter === "critical" &&
+          (issue.aiAnalysis?.severity === "Critical" ||
+            issue.aiAnalysis?.priority === "Urgent"));
+      return matchesSearch && matchesAnalysis;
+    });
+  }, [issues, searchQuery, analysisFilter]);
+
+  const selectedAnalysisIssue = useMemo(() => {
+    if (!selectedAnalysisIssueId) return null;
+    return issues.find((i) => i.id === selectedAnalysisIssueId) ?? null;
+  }, [issues, selectedAnalysisIssueId]);
+
 
   const stats = useMemo(() => {
     const total = issues.length;
@@ -256,6 +292,22 @@ const AdminDashboardPage = () => {
           >
             <MapIcon className="h-4 w-4" />
             Spatial Issue Map
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab("analysis");
+              setMobileSidebarOpen(false);
+            }}
+            className={`flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
+              activeTab === "analysis"
+                ? "bg-accent text-white shadow-sm"
+                : "text-slate-300 hover:bg-white/10 hover:text-white"
+            }`}
+          >
+            <Brain className="h-4 w-4" />
+            AI Report Analysis
           </button>
 
           <Link
@@ -425,6 +477,232 @@ const AdminDashboardPage = () => {
                   />
                 </CardContent>
               </Card>
+            ) : activeTab === "analysis" ? (
+              <div className="space-y-6">
+                <Card className="border-border/90 shadow-sm">
+                  <CardHeader className="border-b border-border/60 pb-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <CardTitle className="flex items-center gap-2 text-base font-semibold">
+                        <Brain className="h-4 w-4 text-accent" />
+                        AI Report Analysis ({analysisIssues.length})
+                      </CardTitle>
+                    </div>
+                  </CardHeader>
+
+                  <CardContent className="space-y-4 pt-5">
+                    <div className="flex flex-wrap items-center gap-3">
+                      <div className="relative min-w-[220px] flex-1">
+                        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                        <Input
+                          placeholder="Search by tracking ID, title, or location..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="pl-10"
+                        />
+                      </div>
+
+                      <Select
+                        value={analysisFilter}
+                        onValueChange={(v) =>
+                          setAnalysisFilter(
+                            v as "all" | "pending" | "analyzed" | "high" | "critical"
+                          )
+                        }
+                      >
+                        <SelectTrigger className="w-[185px]">
+                          <SelectValue placeholder="Filter reports" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All reports</SelectItem>
+                          <SelectItem value="pending">Pending analysis</SelectItem>
+                          <SelectItem value="analyzed">Analyzed</SelectItem>
+                          <SelectItem value="high">High severity</SelectItem>
+                          <SelectItem value="critical">Critical priority</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="overflow-x-auto rounded-xl border border-border">
+                      <Table>
+                        <TableHeader className="bg-muted/40">
+                          <TableRow>
+                            <TableHead className="min-w-[100px]">Tracking ID</TableHead>
+                            <TableHead className="min-w-[220px]">Report</TableHead>
+                            <TableHead className="min-w-[120px]">Category</TableHead>
+                            <TableHead className="min-w-[105px]">Date</TableHead>
+                            <TableHead className="min-w-[120px]">Status</TableHead>
+                            <TableHead className="min-w-[120px]">AI Status</TableHead>
+                            <TableHead className="min-w-[130px]">Severity / Priority</TableHead>
+                            <TableHead className="min-w-[110px] text-right">Action</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {analysisIssues.map((issue) => {
+                            const isSelected = selectedAnalysisIssueId === issue.id;
+                            const hasAI = Boolean(issue.aiAnalysis);
+                            return (
+                              <TableRow
+                                key={issue.id}
+                                className={
+                                  isSelected
+                                    ? "bg-accent/5 hover:bg-accent/10"
+                                    : "hover:bg-muted/30"
+                                }
+                              >
+                                <TableCell className="font-mono text-xs font-medium text-muted-foreground">
+                                  #{issue.id.slice(0, 8).toUpperCase()}
+                                </TableCell>
+                                <TableCell>
+                                  <p className="font-medium text-foreground line-clamp-1">
+                                    {issue.title}
+                                  </p>
+                                  {issue.location?.address && (
+                                    <p className="text-xs text-muted-foreground line-clamp-1">
+                                      {issue.location.address}
+                                    </p>
+                                  )}
+                                </TableCell>
+                                <TableCell>
+                                  <CategoryBadge
+                                    category={issue.category}
+                                    showIcon={false}
+                                  />
+                                </TableCell>
+                                <TableCell className="text-xs text-muted-foreground">
+                                  {formatDate(issue.createdAt)}
+                                </TableCell>
+                                <TableCell>
+                                  <StatusBadge
+                                    status={issue.status}
+                                    showIcon={false}
+                                  />
+                                </TableCell>
+                                <TableCell>
+                                  <Badge
+                                    variant="outline"
+                                    className={
+                                      hasAI
+                                        ? "border-status-resolved/40 bg-status-resolved/10 text-status-resolved"
+                                        : "border-border bg-muted text-muted-foreground"
+                                    }
+                                  >
+                                    {hasAI ? "Analyzed" : "Pending"}
+                                  </Badge>
+                                </TableCell>
+                                <TableCell className="text-xs text-muted-foreground">
+                                  {issue.aiAnalysis ? (
+                                    <span className="font-medium text-foreground">
+                                      {issue.aiAnalysis.severity} / {issue.aiAnalysis.priority}
+                                    </span>
+                                  ) : (
+                                    "—"
+                                  )}
+                                </TableCell>
+                                <TableCell className="text-right">
+                                  <Button
+                                    variant={isSelected ? "secondary" : "outline"}
+                                    size="sm"
+                                    onClick={() => setSelectedAnalysisIssueId(issue.id)}
+                                  >
+                                    <Brain className="mr-1.5 h-3.5 w-3.5" />
+                                    {isSelected ? "Selected" : "Analyze"}
+                                  </Button>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          })}
+                        </TableBody>
+                      </Table>
+                    </div>
+
+                    {analysisIssues.length === 0 && (
+                      <div className="py-10 text-center">
+                        <AlertTriangle className="mx-auto h-9 w-9 text-muted-foreground/50" />
+                        <p className="mt-2.5 text-sm text-muted-foreground">
+                          No reports match your current AI analysis filters.
+                        </p>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {selectedAnalysisIssue ? (
+                  <div className="grid gap-6 lg:grid-cols-12">
+                    <Card className="border-border/90 shadow-sm lg:col-span-5">
+                      <CardHeader className="pb-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <span className="rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-xs font-semibold text-muted-foreground">
+                            #{selectedAnalysisIssue.id.slice(0, 8).toUpperCase()}
+                          </span>
+                          <StatusBadge status={selectedAnalysisIssue.status} showIcon={false} />
+                        </div>
+                        <CardTitle className="pt-2 text-base font-semibold">
+                          {selectedAnalysisIssue.title}
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent className="space-y-3 text-sm">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <CategoryBadge category={selectedAnalysisIssue.category} showIcon={false} />
+                          <span className="text-xs text-muted-foreground">
+                            Submitted {formatDate(selectedAnalysisIssue.createdAt)}
+                          </span>
+                        </div>
+                        {selectedAnalysisIssue.location?.address && (
+                          <p className="rounded-lg bg-muted/50 px-3 py-2 text-xs text-foreground">
+                            {selectedAnalysisIssue.location.address}
+                          </p>
+                        )}
+                        <div>
+                          <p className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                            Description
+                          </p>
+                          <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
+                            {selectedAnalysisIssue.description}
+                          </p>
+                        </div>
+                        <div className="pt-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => navigate(`/issue/${selectedAnalysisIssue.id}`)}
+                          >
+                            <Eye className="mr-1.5 h-3.5 w-3.5" />
+                            Open Full Report
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <div className="lg:col-span-7">
+                      <HybridAnalysisPanel
+                        key={selectedAnalysisIssue.id}
+                        report={{
+                          id: selectedAnalysisIssue.id,
+                          title: selectedAnalysisIssue.title,
+                          description: selectedAnalysisIssue.description,
+                          category: selectedAnalysisIssue.category,
+                          status: selectedAnalysisIssue.status,
+                          location: selectedAnalysisIssue.location ?? null,
+                        }}
+                        issueId={selectedAnalysisIssue.id}
+                        existingAnalysis={selectedAnalysisIssue.aiAnalysis}
+                      />
+                    </div>
+                  </div>
+                ) : (
+                  <Card className="border-dashed border-border/90 shadow-none">
+                    <CardContent className="py-10 text-center">
+                      <Brain className="mx-auto h-9 w-9 text-accent/60" />
+                      <p className="mt-2.5 text-sm font-medium text-foreground">
+                        Select a report to analyze
+                      </p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        Choose any submitted report from the table above to run Local AI (Gemini Nano) or Cloud AI (Gemini) analysis and save results to Firestore.
+                      </p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
             ) : (
               <>
                 {/* Analytics Row */}

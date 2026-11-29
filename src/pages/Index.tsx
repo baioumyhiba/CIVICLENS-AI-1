@@ -287,13 +287,23 @@ const Index = () => {
                 <CardTitle className="flex items-center gap-2 text-base font-semibold">
                   <MapPin className="h-4 w-4 text-accent" />
                   Live Issue Location Map
+                  <span className="rounded-md border border-border bg-muted/60 px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                    Morocco
+                  </span>
                 </CardTitle>
                 <p className="mt-0.5 text-xs text-muted-foreground">
                   Click any marker to inspect status and location evidence
                 </p>
               </div>
               <span className="rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold text-secondary-foreground">
-                {issues.length} pinned
+                {
+                  filteredIssues.filter(
+                    (i) =>
+                      typeof i.location?.lat === "number" &&
+                      typeof i.location?.lng === "number"
+                  ).length
+                }{" "}
+                pinned
               </span>
             </CardHeader>
             <CardContent>

@@ -96,7 +96,7 @@ function AnalysisField({
       </p>
       <p
         className={cn(
-          "text-sm leading-relaxed text-foreground",
+          "whitespace-pre-line text-sm leading-relaxed text-foreground",
           mono && "font-mono text-xs"
         )}
       >
@@ -131,7 +131,7 @@ export function HybridAnalysisPanel({
   const [errorMessage, setErrorMessage] = useState<string>("");
   const [isSaving, setIsSaving] = useState(false);
   const [isSaved, setIsSaved] = useState(Boolean(existingAnalysis));
-  const [reasonExpanded, setReasonExpanded] = useState(false);
+  const [reasonExpanded, setReasonExpanded] = useState(true);
 
   // Local AI model state
   const [localStatus, setLocalStatus] = useState<OnDeviceAvailability | "checking">("checking");

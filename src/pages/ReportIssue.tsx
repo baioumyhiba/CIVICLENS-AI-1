@@ -32,8 +32,7 @@ import { MapPicker } from "@/components/MapPicker";
 import type { IssueCategory, Location } from "@/types/issue";
 import { useToast } from "@/hooks/use-toast";
 import { addIssue } from "@/lib/issues";
-import { HybridAnalysisPanel } from "@/components/ai/HybridAnalysisPanel";
-import type { ReportAnalysisInput } from "@/types/ai";
+
 
 const categories: IssueCategory[] = [
   "Infrastructure",
@@ -224,15 +223,7 @@ const ReportIssuePage = () => {
   ];
 
   if (isSubmitted) {
-    const analysisInput: ReportAnalysisInput = {
-      id: fullIssueId || undefined,
-      title,
-      description,
-      category: category || undefined,
-      location,
-    };
-
-    return (
+return (
       <div className="min-h-screen bg-background">
         <Header />
         <div className="container mx-auto px-4 py-10">
@@ -255,9 +246,9 @@ const ReportIssuePage = () => {
                 </div>
               )}
               <p className="mt-4 text-sm leading-relaxed text-muted-foreground">
-                Your civic report has been logged anonymously on CIVICLENS AI.
-                Track its status and resolution evidence anytime on the public
-                monitoring feed.
+                Your civic report has been successfully submitted to CIVICLENS AI.
+                Your report is now available for administrative review.
+                You can track its status and follow its progress through the public monitoring feed.
               </p>
               <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center">
                 <Button variant="hero" onClick={() => navigate("/")}>
@@ -282,11 +273,6 @@ const ReportIssuePage = () => {
               </div>
             </Card>
 
-            {/* AI Analysis panel — available immediately after submission */}
-            <HybridAnalysisPanel
-              report={analysisInput}
-              issueId={fullIssueId || undefined}
-            />
           </motion.div>
         </div>
       </div>

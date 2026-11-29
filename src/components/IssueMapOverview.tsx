@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   GoogleMap,
@@ -9,7 +9,7 @@ import {
 import { MapPin, Loader2, ArrowUpRight, Navigation } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { CategoryBadge } from "@/components/CategoryBadge";
-import type { Issue } from "@/types/issue";
+import type { Issue, IssueStatus } from "@/types/issue";
 
 interface IssueMapOverviewProps {
   issues: Issue[];
@@ -21,9 +21,19 @@ const containerStyle = {
   height: "100%",
 };
 
-const defaultCenter = {
-  lat: 28.6139,
-  lng: 77.209,
+// Geographic center of Morocco
+const MOROCCO_CENTER = {
+  lat: 31.7917,
+  lng: -7.0926,
+};
+
+const MOROCCO_DEFAULT_ZOOM = 6;
+
+const STATUS_MARKER_COLORS: Record<IssueStatus, string> = {
+  Reported: "#F59E0B",
+  Assigned: "#2563EB",
+  "In Progress": "#0D9488",
+  Resolved: "#16A34A",
 };
 
 export const IssueMapOverview = ({
@@ -31,6 +41,7 @@ export const IssueMapOverview = ({
   heightClass = "h-[340px]",
 }: IssueMapOverviewProps) => {
   const [selectedIssue, setSelectedIssue] = useState<Issue | null>(null);
+  const [map, setMap] = useState<google.maps.Map | null>(null);
 
   const { isLoaded, loadError } = useJsApiLoader({
     id: "google-map-script",
@@ -49,15 +60,51 @@ export const IssueMapOverview = ({
     [issues]
   );
 
-  const center = useMemo(() => {
-    if (locatedIssues.length > 0) {
+  const initialCenter = useMemo(() => {
+    if (locatedIssues.length === 1) {
       return {
         lat: locatedIssues[0].location.lat,
         lng: locatedIssues[0].location.lng,
       };
     }
-    return defaultCenter;
+    return MOROCCO_CENTER;
   }, [locatedIssues]);
+
+  const onLoad = useCallback((mapInstance: google.maps.Map) => {
+    setMap(mapInstance);
+  }, []);
+
+  const onUnmount = useCallback(() => {
+    setMap(null);
+  }, []);
+
+  useEffect(() => {
+    if (!map || typeof google === "undefined") return;
+
+    if (locatedIssues.length === 0) {
+      map.setCenter(MOROCCO_CENTER);
+      map.setZoom(MOROCCO_DEFAULT_ZOOM);
+      return;
+    }
+
+    if (locatedIssues.length === 1) {
+      map.setCenter({
+        lat: locatedIssues[0].location.lat,
+        lng: locatedIssues[0].location.lng,
+      });
+      map.setZoom(13);
+      return;
+    }
+
+    const bounds = new google.maps.LatLngBounds();
+    locatedIssues.forEach((issue) => {
+      bounds.extend({
+        lat: issue.location.lat,
+        lng: issue.location.lng,
+      });
+    });
+    map.fitBounds(bounds, 48);
+  }, [map, locatedIssues]);
 
   if (loadError) {
     return (
@@ -67,7 +114,7 @@ export const IssueMapOverview = ({
         <div className="flex items-center justify-between border-b border-border/70 pb-3">
           <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
             <Navigation className="h-4 w-4 text-accent" />
-            Geolocated Reports ({locatedIssues.length})
+            Geolocated Reports — Morocco ({locatedIssues.length})
           </div>
           <span className="text-xs text-muted-foreground">
             Map key required for live tiles
@@ -87,7 +134,7 @@ export const IssueMapOverview = ({
                     {issue.title}
                   </p>
                   <p className="flex items-center gap-1 truncate text-xs text-muted-foreground">
-                    <MapPin className="h-3 w-3 text-accent flex-shrink-0" />
+                    <MapPin className="h-3 w-3 flex-shrink-0 text-accent" />
                     {issue.location.address ||
                       `${issue.location.lat.toFixed(4)}, ${issue.location.lng.toFixed(4)}`}
                   </p>
@@ -117,7 +164,7 @@ export const IssueMapOverview = ({
         <div className="flex flex-col items-center gap-2">
           <Loader2 className="h-7 w-7 animate-spin text-accent" />
           <span className="text-xs font-medium text-muted-foreground">
-            Loading civic issue map...
+            Loading Morocco civic issue map...
           </span>
         </div>
       </div>
@@ -126,16 +173,23 @@ export const IssueMapOverview = ({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-xl border border-border ${heightClass}`}
+      className={`relative overflow-hidden rounded-xl border border-border shadow-sm ${heightClass}`}
     >
       <GoogleMap
         mapContainerStyle={containerStyle}
-        center={center}
-        zoom={15}
+        center={initialCenter}
+        zoom={locatedIssues.length === 1 ? 13 : MOROCCO_DEFAULT_ZOOM}
+        onLoad={onLoad}
+        onUnmount={onUnmount}
         options={{
           streetViewControl: false,
-          mapTypeControl: false,
+          mapTypeControl: true,
+          mapTypeControlOptions: {
+            position: google.maps.ControlPosition.TOP_RIGHT,
+          },
+          zoomControl: true,
           fullscreenControl: true,
+          gestureHandling: "greedy",
           styles: [
             {
               featureType: "poi",
@@ -150,6 +204,14 @@ export const IssueMapOverview = ({
             key={issue.id}
             position={{ lat: issue.location.lat, lng: issue.location.lng }}
             onClick={() => setSelectedIssue(issue)}
+            icon={{
+              path: google.maps.SymbolPath.CIRCLE,
+              scale: 8,
+              fillColor: STATUS_MARKER_COLORS[issue.status] || "#0D9488",
+              fillOpacity: 0.95,
+              strokeColor: "#FFFFFF",
+              strokeWeight: 2,
+            }}
           />
         ))}
 
@@ -188,6 +250,21 @@ export const IssueMapOverview = ({
           </InfoWindow>
         )}
       </GoogleMap>
+
+      {/* Status Legend */}
+      <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-2.5 rounded-lg border border-border/80 bg-card/90 px-2.5 py-1.5 text-[11px] font-medium text-foreground shadow-sm backdrop-blur-sm">
+        {(Object.entries(STATUS_MARKER_COLORS) as [IssueStatus, string][]).map(
+          ([status, color]) => (
+            <span key={status} className="inline-flex items-center gap-1.5">
+              <span
+                className="h-2.5 w-2.5 rounded-full border border-white shadow-xs"
+                style={{ backgroundColor: color }}
+              />
+              {status}
+            </span>
+          )
+        )}
+      </div>
     </div>
   );
 };

@@ -1,5 +1,6 @@
 import { useParams, useNavigate } from "react-router-dom";
 import { useEffect, useState } from "react";
+import { onAuthStateChanged } from "firebase/auth";
 import { motion } from "framer-motion";
 import {
   ArrowLeft,
@@ -22,6 +23,7 @@ import { StatusTimeline } from "@/components/StatusTimeline";
 import { MapPicker } from "@/components/MapPicker";
 import { getIssueById } from "@/data/demoIssues";
 import { getIssue } from "@/lib/issues";
+import { auth } from "@/lib/firebase";
 import type { Issue } from "@/types/issue";
 import { HybridAnalysisPanel } from "@/components/ai/HybridAnalysisPanel";
 import type { ReportAnalysisInput } from "@/types/ai";
@@ -45,6 +47,14 @@ const IssueDetailPage = () => {
 
   const [issue, setIssue] = useState<Issue | undefined>(undefined);
   const [loading, setLoading] = useState(true);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setIsAdmin(Boolean(currentUser));
+    });
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -318,8 +328,8 @@ const IssueDetailPage = () => {
                 </CardContent>
               </Card>
 
-              {/* Hybrid AI Analysis Panel */}
-              {(() => {
+              {/* Hybrid AI Analysis Panel (Admin only) */}
+              {isAdmin && (() => {
                 const analysisInput: ReportAnalysisInput = {
                   id: issue.id,
                   title: issue.title,

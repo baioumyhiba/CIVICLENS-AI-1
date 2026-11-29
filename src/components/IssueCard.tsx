@@ -53,10 +53,11 @@ export const IssueCard = ({ issue, index = 0 }: IssueCardProps) => {
                   <img
                     src={thumbnailUrl}
                     alt={issue.title}
+                    loading="lazy"
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full min-h-[140px] flex-col items-center justify-center bg-slate-100 text-muted-foreground/50">
+                  <div className="flex h-full min-h-[140px] flex-col items-center justify-center bg-muted/60 text-muted-foreground/60">
                     <ImageIcon className="h-9 w-9" />
                     <span className="mt-1.5 text-[11px] font-medium">
                       No photo attached
