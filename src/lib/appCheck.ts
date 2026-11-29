@@ -18,13 +18,13 @@
  *       is available.
  *
  *   Production (`import.meta.env.PROD === true`):
- *     - Uses `ReCaptchaV3Provider` with `VITE_RECAPTCHA_SITE_KEY`.
+ *     - Uses `ReCaptchaEnterpriseProvider` with `VITE_RECAPTCHA_SITE_KEY`.
  *     - NEVER enables debug mode or reads debug tokens.
  */
 
 import {
   initializeAppCheck,
-  ReCaptchaV3Provider,
+  ReCaptchaEnterpriseProvider,
   CustomProvider,
   getToken,
   type AppCheck,
@@ -32,7 +32,6 @@ import {
 import app from "@/lib/firebase";
 
 const IS_DEV: boolean = import.meta.env.DEV;
-const IS_PROD: boolean = import.meta.env.PROD;
 const DEBUG_FLAG: boolean = import.meta.env.VITE_APP_CHECK_DEBUG === "true";
 const DEBUG_TOKEN: string | undefined = import.meta.env
   .VITE_FIREBASE_APPCHECK_DEBUG_TOKEN as string | undefined;
@@ -101,7 +100,7 @@ export function initCivicLensAppCheck(): AppCheck | null {
   initAttempted = true;
 
   // Never enable debug mode in production builds, even if env vars are misconfigured.
-  const useDebug = IS_DEV && !IS_PROD && (DEBUG_FLAG || !RECAPTCHA_SITE_KEY?.trim());
+  const useDebug = IS_DEV && DEBUG_FLAG;
 
   if (useDebug) {
     configureDevDebugToken();
@@ -129,13 +128,13 @@ export function initCivicLensAppCheck(): AppCheck | null {
     return appCheckInstance;
   }
 
-  // Production path: reCAPTCHA v3
+  // Production path: reCAPTCHA Enterprise
   if (RECAPTCHA_SITE_KEY && RECAPTCHA_SITE_KEY.trim().length > 0) {
     if (IS_DEV) {
-      devLog("[CivicLens] App Check configuration detected (reCAPTCHA v3).");
+      devLog("[CivicLens] App Check configuration detected (reCAPTCHA Enterprise).");
     }
     appCheckInstance = initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(RECAPTCHA_SITE_KEY.trim()),
+      provider: new ReCaptchaEnterpriseProvider(RECAPTCHA_SITE_KEY.trim()),
       isTokenAutoRefreshEnabled: true,
     });
     devLog("[CivicLens] App Check initialized.");
